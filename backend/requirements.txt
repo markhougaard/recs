@@ -1,0 +1,12 @@
+fastapi
+uvicorn[standard]
+python-multipart
+instaloader
+PyGithub
+anthropic
+httpx
+Pillow
+python-slugify
+pytest
+pytest-asyncio
+pytest-mock

@@ -1,0 +1,69 @@
+from datetime import date
+
+from models import ExtractionResult, Place
+
+
+def generate_overview_markdown(data: ExtractionResult) -> str:
+    """Generate an overview markdown page with wikilinks to all places."""
+    today = date.today().isoformat()
+    title = data.source.title
+    account = data.source.account
+
+    lines = [
+        "---",
+        f'title: "{title}"',
+        "categories:",
+        "  - Personal",
+        "tags:",
+    ]
+    for tag in data.tags:
+        lines.append(f"  - {tag}")
+    lines.extend([
+        f'created: "{today}"',
+        f'modified: "{today}"',
+    ])
+    if account:
+        lines.extend([
+            "url:",
+            f"  - https://www.instagram.com/{account}/",
+        ])
+    lines.append("---")
+    lines.append("")
+    lines.append(f"# {title}")
+    lines.append("")
+
+    for i, place in enumerate(data.places, 1):
+        if place.description:
+            lines.append(f"{i}. [[{place.name}]] — {place.description}")
+        else:
+            lines.append(f"{i}. [[{place.name}]]")
+    lines.append("")
+
+    return "\n".join(lines)
+
+
+def generate_place_markdown(place: Place, tags: list[str]) -> str:
+    """Generate an individual place markdown page."""
+    today = date.today().isoformat()
+
+    lines = [
+        "---",
+        f'title: "{place.name}"',
+    ]
+    if place.handle:
+        lines.append(f"url: https://www.instagram.com/{place.handle}/")
+    lines.extend([
+        "categories:",
+        "  - Personal",
+        "tags:",
+    ])
+    for tag in tags:
+        lines.append(f"  - {tag}")
+    lines.extend([
+        f'created: "{today}"',
+        f'modified: "{today}"',
+        "---",
+        "",
+    ])
+
+    return "\n".join(lines)

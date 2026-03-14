@@ -1,0 +1,30 @@
+{
+  "source": {
+    "type": "url",
+    "url": "https://www.instagram.com/p/TEST123/",
+    "account": "foodblogger",
+    "title": "foodblogger recommendations"
+  },
+  "location": "Copenhagen",
+  "tags": ["copenhagen", "restaurants"],
+  "places": [
+    {
+      "name": "Royal Garden",
+      "handle": "restaurant.royalgarden",
+      "description": "Sizzling duck",
+      "neighborhood": ""
+    },
+    {
+      "name": "Abrikos",
+      "handle": "abrikos.cph",
+      "description": "BLT sandwich",
+      "neighborhood": ""
+    },
+    {
+      "name": "Come Rice Kitchen",
+      "handle": "come.rice.kitchen",
+      "description": "Onigiri",
+      "neighborhood": ""
+    }
+  ]
+}

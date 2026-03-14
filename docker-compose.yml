@@ -1,0 +1,19 @@
+services:
+  vault-recs:
+    build: ./backend
+    container_name: vault-recs
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8100:8100"
+    env_file:
+      - .env
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./frontend/dist:/app/static
+    networks:
+      - web
+
+networks:
+  web:
+    external: true

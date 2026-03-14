@@ -3,7 +3,27 @@
     "allow": [
       "Bash(ls:*)",
       "Bash(find:*)",
-      "Bash(wc:*)"
+      "Bash(wc:*)",
+      "Bash(curl:*)",
+      "Bash(pip3 show:*)",
+      "Bash(dig:*)",
+      "Bash(pip3 install:*)",
+      "Bash(sudo apt-get:*)",
+      "Bash(gh auth:*)",
+      "Bash(pip3 list:*)",
+      "Bash(python3:*)",
+      "Bash(gh api:*)",
+      "Bash(sleep:*)",
+      "Bash(chmod:*)",
+      "Bash(pip install:*)",
+      "Bash(source:*)",
+      "Bash(npm create:*)",
+      "Bash(cd:*)",
+      "Bash(npm install:*)",
+      "Bash(docker compose:*)",
+      "Bash(docker network:*)",
+      "Bash(docker exec:*)",
+      "Bash(git add:*)"
     ]
   }
 }
