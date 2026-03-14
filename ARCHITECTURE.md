@@ -17,7 +17,7 @@ Both paths produce the same intermediate data structure, which is previewed in a
 - **VPS**: Hetzner CAX21 ARM64, Nuremberg. Ubuntu. Docker containers behind Caddy reverse proxy.
 - **Domain**: `marks.dk` — DNS and Caddy already manage other subdomains. Add `recs.marks.dk`.
 - **Ollama**: Believed to be running on the VPS. **Must be verified** — see Phase 0.
-- **Vault repo**: `github.com/markhougaard/your-vault-repo` (private). Restaurant/place notes live in a folder — check the repo for the exact path convention.
+- **Vault repo**: `github.com/your-username/your-vault-repo` (private). Restaurant/place notes live in a folder — check the repo for the exact path convention.
 - **Existing script**: There may be an `insta-to-obsidian` Python script on the VPS. **Must be found and tested** before reusing. If it doesn't work or can't be found, rebuild from scratch using the logic described below.
 
 ---
@@ -357,7 +357,7 @@ services:
     environment:
       - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
       - GITHUB_TOKEN=${GITHUB_TOKEN}
-      - GITHUB_REPO=markhougaard/your-vault-repo
+      - GITHUB_REPO=your-username/your-vault-repo
       - OLLAMA_URL=http://host.docker.internal:11434
       - OLLAMA_MODEL=${OLLAMA_MODEL}
       - VAULT_PLACES_PATH=${VAULT_PLACES_PATH}
@@ -397,7 +397,7 @@ FastAPI serves the SPA static files itself, so Caddy just proxies everything.
 |----------|-------------|
 | `ANTHROPIC_API_KEY` | Claude API key for vision extraction |
 | `GITHUB_TOKEN` | Fine-grained PAT, scoped to vault repo (Contents: read/write, Pull requests: read/write) |
-| `GITHUB_REPO` | `markhougaard/your-vault-repo` |
+| `GITHUB_REPO` | `your-username/your-vault-repo` |
 | `OLLAMA_URL` | `http://host.docker.internal:11434` |
 | `OLLAMA_MODEL` | Model to use for caption extraction — **set after Phase 0 verification** |
 | `VAULT_PLACES_PATH` | Folder path within the vault repo where place notes live — **set after Phase 0 verification** |
@@ -413,7 +413,7 @@ This phase is **critical**. Do not proceed to Phase 1 until every dependency is 
 #### 0.1 Vault repo structure
 
 ```bash
-gh repo clone markhougaard/your-vault-repo --depth 1
+gh repo clone your-username/your-vault-repo --depth 1
 find your-vault-repo -name "Early June.md" -o -name "Simon Basballe*" -o -name "Montezuma*"
 ```
 
@@ -525,7 +525,7 @@ find /root -name "insta_extract*" -o -name "insta-to-obsidian*" 2>/dev/null
 # Test the PAT token if it exists
 if [ -n "$GITHUB_TOKEN" ]; then
   curl -H "Authorization: token $GITHUB_TOKEN" \
-    https://api.github.com/repos/markhougaard/your-vault-repo \
+    https://api.github.com/repos/your-username/your-vault-repo \
     -s | jq '{name: .name, default_branch: .default_branch, private: .private}'
 else
   echo "GITHUB_TOKEN not set — user needs to create a fine-grained PAT"
@@ -533,12 +533,12 @@ fi
 ```
 
 - If no token exists yet, **stop and tell the user** they need to create a fine-grained PAT at https://github.com/settings/tokens with:
-  - Repository access: `markhougaard/your-vault-repo` only
+  - Repository access: `your-username/your-vault-repo` only
   - Permissions: Contents (read/write), Pull requests (read/write)
 - Also verify write access by listing branches:
   ```bash
   curl -H "Authorization: token $GITHUB_TOKEN" \
-    https://api.github.com/repos/markhougaard/your-vault-repo/branches \
+    https://api.github.com/repos/your-username/your-vault-repo/branches \
     -s | jq '.[].name'
   ```
 
