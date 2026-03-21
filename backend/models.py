@@ -6,6 +6,7 @@ class Place(BaseModel):
     handle: str = ""
     description: str = ""
     neighborhood: str = ""
+    type: str = "restaurant"
 
     @field_validator("handle", mode="before")
     @classmethod

@@ -25,6 +25,13 @@ def test_place_model_minimal():
     assert p.handle == ""
     assert p.description == ""
     assert p.neighborhood == ""
+    assert p.type == "restaurant"
+
+
+def test_place_model_with_type():
+    """Place type should be preserved."""
+    p = Place(name="Jungfraujoch", type="attraction")
+    assert p.type == "attraction"
 
 
 def test_extraction_result_roundtrip():

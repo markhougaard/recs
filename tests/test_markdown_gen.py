@@ -4,7 +4,7 @@ from unittest.mock import patch
 import yaml
 
 from tests.conftest import load_fixture, load_fixture_as_extraction_result
-from markdown_gen import generate_overview_markdown, generate_place_markdown
+from markdown_gen import category_for_place, generate_overview_markdown, generate_place_markdown
 from models import ExtractionResult, Place, Source
 
 
@@ -80,7 +80,7 @@ def test_place_markdown_has_instagram_url(mock_date):
     mock_date.side_effect = lambda *args, **kwargs: date(*args, **kwargs)
     place = Place(name="Early June", handle="earlyjuneparis")
     md = generate_place_markdown(place, ["paris", "restaurants"])
-    assert "url: https://www.instagram.com/earlyjuneparis/" in md
+    assert "  - https://www.instagram.com/earlyjuneparis/" in md
 
 
 @patch("markdown_gen.date")
@@ -132,6 +132,43 @@ def test_markdown_gen_uses_correct_date_format(mock_date):
     place = Place(name="Test")
     md = generate_place_markdown(place, ["restaurants"])
     assert '"2026-03-14"' in md
+
+
+def test_category_for_place_maps_types():
+    """Place types should map to the correct vault categories."""
+    assert category_for_place(Place(name="X", type="restaurant")) == "Restaurants"
+    assert category_for_place(Place(name="X", type="cafe")) == "Cafes"
+    assert category_for_place(Place(name="X", type="bakery")) == "Bakeries"
+    assert category_for_place(Place(name="X", type="hotel")) == "Hotels"
+    assert category_for_place(Place(name="X", type="attraction")) == "Attractions"
+    assert category_for_place(Place(name="X", type="museum")) == "Attractions"
+    assert category_for_place(Place(name="X", type="city")) == "Cities"
+    assert category_for_place(Place(name="X", type="lake")) == "Lakes"
+    assert category_for_place(Place(name="X", type="hiking")) == "Hiking"
+    assert category_for_place(Place(name="X", type="shop")) == "Shops"
+    assert category_for_place(Place(name="X", type="unknown")) == "Restaurants"
+
+
+@patch("markdown_gen.date")
+def test_place_markdown_uses_inferred_category(mock_date):
+    """Place markdown should use the category from place type, not hardcode."""
+    mock_date.today.return_value = date(2026, 3, 14)
+    mock_date.side_effect = lambda *args, **kwargs: date(*args, **kwargs)
+    place = Place(name="Jungfraujoch", type="attraction")
+    md = generate_place_markdown(place, ["switzerland"])
+    assert "  - Attractions" in md
+    assert "Personal" not in md
+
+
+@patch("markdown_gen.date")
+def test_overview_markdown_uses_travel_category(mock_date):
+    """Overview pages should use Travel category, not Personal."""
+    mock_date.today.return_value = date(2026, 3, 14)
+    mock_date.side_effect = lambda *args, **kwargs: date(*args, **kwargs)
+    data = _make_extraction()
+    md = generate_overview_markdown(data)
+    assert "  - Travel" in md
+    assert "Personal" not in md
 
 
 @patch("markdown_gen.date")

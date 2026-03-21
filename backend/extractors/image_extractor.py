@@ -59,16 +59,18 @@ def build_claude_messages(
         })
 
     prompt_text = (
-        "These are screenshots from an Instagram post recommending restaurants/places.\n"
+        "These are screenshots from an Instagram post recommending places.\n"
         "Extract every place mentioned. For each, provide:\n"
         '- "name": the place name as shown in the image\n'
         '- "handle": the Instagram handle if visible (without @), or leave empty\n'
         '- "description": the description or quote shown in the image\n'
-        '- "neighborhood": any location/area info visible\n\n'
+        '- "neighborhood": any location/area info visible\n'
+        '- "type": the type of place — one of: restaurant, cafe, bakery, hotel, '
+        "attraction, museum, park, city, town, lake, beach, hiking, shop, bar, wine bar\n\n"
         "Return ONLY a JSON object with:\n"
         '- "account": the Instagram account that posted (if visible)\n'
         '- "title": a suggested title for this collection\n'
-        '- "location": the city these places are in\n'
+        '- "location": the city or region these places are in\n'
         '- "places": array of places as described above\n\n'
         "Return raw JSON only, no markdown fencing."
     )
@@ -130,11 +132,12 @@ async def extract_from_images(
             handle=p.get("handle", ""),
             description=p.get("description", ""),
             neighborhood=p.get("neighborhood", ""),
+            type=p.get("type", "restaurant"),
         ))
 
     source_account = account or parsed.get("account", "")
     location = parsed.get("location", "")
-    tags = [location.lower(), "restaurants"] if location else ["restaurants"]
+    tags = [location.lower()] if location else []
 
     return ExtractionResult(
         source=Source(

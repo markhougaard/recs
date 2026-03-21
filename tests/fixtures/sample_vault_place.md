@@ -1,8 +1,9 @@
 ---
 title: "Royal Garden"
-url: https://www.instagram.com/restaurant.royalgarden/
+url:
+  - https://www.instagram.com/restaurant.royalgarden/
 categories:
-  - Personal
+  - Restaurants
 tags:
   - copenhagen
   - restaurants

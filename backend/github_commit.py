@@ -5,7 +5,7 @@ from github import Auth, Github, GithubException, InputGitTreeElement
 from slugify import slugify
 
 from config import settings
-from markdown_gen import generate_overview_markdown, generate_place_markdown
+from markdown_gen import category_for_place, generate_overview_markdown, generate_place_markdown
 from models import CommitRequest, CommitResponse, ExtractionResult
 
 
@@ -73,7 +73,11 @@ def create_pr(request: CommitRequest) -> CommitResponse:
             continue
 
         file_path = f"{places_path}/{filename}"
-        place_content = generate_place_markdown(place, request.tags)
+        # Build per-place tags: location + place type
+        place_tags = list(request.tags) + [place.type.lower().replace(" ", "-")]
+        # Deduplicate
+        place_tags = list(dict.fromkeys(place_tags))
+        place_content = generate_place_markdown(place, place_tags)
         tree_elements.append(InputGitTreeElement(
             path=file_path,
             mode="100644",

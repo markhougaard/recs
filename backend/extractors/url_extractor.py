@@ -87,7 +87,9 @@ async def extract_from_ollama(caption: str) -> list[dict]:
         '- "name": the real name of the place (not the Instagram handle)\n'
         '- "handle": the full Instagram handle exactly as written after @ (without the @ symbol)\n'
         '- "description": the food/drink item or brief description mentioned for this place\n'
-        '- "neighborhood": the neighborhood or area if mentioned\n\n'
+        '- "neighborhood": the neighborhood or area if mentioned\n'
+        '- "type": the type of place — one of: restaurant, cafe, bakery, hotel, '
+        "attraction, museum, park, city, town, lake, beach, hiking, shop, bar, wine bar\n\n"
         "If no places are found, return an empty array [].\n\n"
         f"Caption: {caption}"
     )
@@ -124,6 +126,7 @@ async def extract_from_url(url: str) -> ExtractionResult:
             handle=p.get("handle", ""),
             description=p.get("description", ""),
             neighborhood=p.get("neighborhood", ""),
+            type=p.get("type", "restaurant"),
         ))
 
     return ExtractionResult(
@@ -134,6 +137,6 @@ async def extract_from_url(url: str) -> ExtractionResult:
             title=f"{owner} recommendations",
         ),
         location="",
-        tags=["restaurants"],
+        tags=[],
         places=places,
     )

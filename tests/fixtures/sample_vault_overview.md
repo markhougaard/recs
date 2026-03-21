@@ -1,7 +1,7 @@
 ---
 title: "foodblogger recommendations"
 categories:
-  - Personal
+  - Travel
 tags:
   - copenhagen
   - restaurants
