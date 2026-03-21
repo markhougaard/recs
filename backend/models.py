@@ -35,6 +35,7 @@ class ExtractionResult(BaseModel):
     location: str = ""
     tags: list[str] = []
     places: list[Place] = []
+    category: str = "Restaurants"
 
 
 class CommitRequest(BaseModel):
@@ -42,6 +43,7 @@ class CommitRequest(BaseModel):
     location: str = ""
     tags: list[str] = []
     places: list[Place]
+    category: str = "Restaurants"
 
     @field_validator("places")
     @classmethod
@@ -55,3 +57,19 @@ class CommitResponse(BaseModel):
     pr_url: str
     files_created: list[str]
     files_skipped: list[str]
+
+
+class DuplicateInfo(BaseModel):
+    name: str
+    status: str  # "in_vault", "similar", "new"
+    existing_file: str | None = None
+
+
+class DuplicateCheckRequest(BaseModel):
+    place_names: list[str]
+    overview_title: str
+
+
+class DuplicateCheckResponse(BaseModel):
+    places: list[DuplicateInfo]
+    overview: DuplicateInfo

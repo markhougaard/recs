@@ -1,7 +1,15 @@
 import pytest
 from pydantic import ValidationError
 
-from models import CommitRequest, ExtractionResult, Place, Source
+from models import (
+    CommitRequest,
+    DuplicateCheckRequest,
+    DuplicateCheckResponse,
+    DuplicateInfo,
+    ExtractionResult,
+    Place,
+    Source,
+)
 
 
 def test_place_model_valid():
@@ -82,3 +90,72 @@ def test_source_url_type():
 def test_source_screenshots_type():
     s = Source(type="screenshots", title="Test")
     assert s.type == "screenshots"
+
+
+def test_extraction_result_default_category():
+    """ExtractionResult should default category to 'Restaurants'."""
+    result = ExtractionResult(
+        source=Source(type="url", title="Test"),
+        places=[Place(name="A")],
+    )
+    assert result.category == "Restaurants"
+
+
+def test_extraction_result_custom_category():
+    """ExtractionResult should accept a custom category."""
+    result = ExtractionResult(
+        source=Source(type="url", title="Test"),
+        places=[Place(name="A")],
+        category="Hotels",
+    )
+    assert result.category == "Hotels"
+
+
+def test_commit_request_default_category():
+    """CommitRequest should default category to 'Restaurants'."""
+    req = CommitRequest(
+        source=Source(type="url", title="Test"),
+        places=[Place(name="A")],
+    )
+    assert req.category == "Restaurants"
+
+
+def test_commit_request_custom_category():
+    """CommitRequest should accept a custom category."""
+    req = CommitRequest(
+        source=Source(type="url", title="Test"),
+        places=[Place(name="A")],
+        category="Cafes",
+    )
+    assert req.category == "Cafes"
+
+
+def test_duplicate_info_model():
+    """DuplicateInfo should hold name, status, and optional existing_file."""
+    d = DuplicateInfo(name="Royal Garden", status="in_vault", existing_file="Royal Garden.md")
+    assert d.name == "Royal Garden"
+    assert d.status == "in_vault"
+    assert d.existing_file == "Royal Garden.md"
+
+
+def test_duplicate_info_new():
+    """DuplicateInfo with status 'new' should have no existing_file."""
+    d = DuplicateInfo(name="Test", status="new")
+    assert d.existing_file is None
+
+
+def test_duplicate_check_request():
+    """DuplicateCheckRequest should accept place_names and overview_title."""
+    req = DuplicateCheckRequest(place_names=["A", "B"], overview_title="Test Recs")
+    assert req.place_names == ["A", "B"]
+    assert req.overview_title == "Test Recs"
+
+
+def test_duplicate_check_response():
+    """DuplicateCheckResponse should hold places and overview info."""
+    resp = DuplicateCheckResponse(
+        places=[DuplicateInfo(name="A", status="new")],
+        overview=DuplicateInfo(name="Test", status="new"),
+    )
+    assert len(resp.places) == 1
+    assert resp.overview.status == "new"

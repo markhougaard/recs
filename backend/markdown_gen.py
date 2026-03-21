@@ -27,7 +27,7 @@ def category_for_place(place: Place) -> str:
     return TYPE_TO_CATEGORY.get(place.type.lower(), "Restaurants")
 
 
-def generate_overview_markdown(data: ExtractionResult) -> str:
+def generate_overview_markdown(data: ExtractionResult, category: str = "Restaurants") -> str:
     """Generate an overview markdown page with wikilinks to all places."""
     today = date.today().isoformat()
     title = data.source.title
@@ -37,7 +37,7 @@ def generate_overview_markdown(data: ExtractionResult) -> str:
         "---",
         f'title: "{title}"',
         "categories:",
-        "  - Travel",
+        f"  - {category}",
         "tags:",
     ]
     for tag in data.tags:
@@ -66,7 +66,7 @@ def generate_overview_markdown(data: ExtractionResult) -> str:
     return "\n".join(lines)
 
 
-def generate_place_markdown(place: Place, tags: list[str]) -> str:
+def generate_place_markdown(place: Place, tags: list[str], category: str = "Restaurants") -> str:
     """Generate an individual place markdown page."""
     today = date.today().isoformat()
     category = category_for_place(place)

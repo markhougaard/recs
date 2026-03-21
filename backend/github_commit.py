@@ -7,6 +7,7 @@ from slugify import slugify
 from config import settings
 from markdown_gen import category_for_place, generate_overview_markdown, generate_place_markdown
 from models import CommitRequest, CommitResponse, ExtractionResult
+from vault_check import normalize_name
 
 
 def generate_branch_name(title: str) -> str:
@@ -31,13 +32,16 @@ def create_pr(request: CommitRequest) -> CommitResponse:
     branch_name = generate_branch_name(request.source.title)
     repo.create_git_ref(f"refs/heads/{branch_name}", base_sha)
 
-    # Check which place files already exist
+    # Check which place files already exist (normalized for case/accent matching)
     places_path = settings.VAULT_PLACES_PATH
-    existing_files = set()
+    existing_normalized = {}  # normalized stem -> original filename
     try:
         contents = repo.get_contents(places_path, ref=default_branch)
         if isinstance(contents, list):
-            existing_files = {c.name for c in contents}
+            for c in contents:
+                if c.name.endswith(".md"):
+                    stem = c.name.removesuffix(".md")
+                    existing_normalized[normalize_name(stem)] = c.name
     except GithubException:
         pass
 
@@ -56,7 +60,8 @@ def create_pr(request: CommitRequest) -> CommitResponse:
     # Overview file
     overview_filename = f"{request.source.title}.md"
     overview_path = f"{places_path}/{overview_filename}"
-    overview_content = generate_overview_markdown(extraction)
+    category = request.category
+    overview_content = generate_overview_markdown(extraction, category=category)
     tree_elements.append(InputGitTreeElement(
         path=overview_path,
         mode="100644",
@@ -68,8 +73,9 @@ def create_pr(request: CommitRequest) -> CommitResponse:
     # Individual place files
     for place in request.places:
         filename = f"{place.name}.md"
-        if filename in existing_files:
-            files_skipped.append(f"{places_path}/{filename}")
+        norm = normalize_name(place.name)
+        if norm in existing_normalized:
+            files_skipped.append(f"{places_path}/{existing_normalized[norm]}")
             continue
 
         file_path = f"{places_path}/{filename}"
@@ -77,7 +83,7 @@ def create_pr(request: CommitRequest) -> CommitResponse:
         place_tags = list(request.tags) + [place.type.lower().replace(" ", "-")]
         # Deduplicate
         place_tags = list(dict.fromkeys(place_tags))
-        place_content = generate_place_markdown(place, place_tags)
+        place_content = generate_place_markdown(place, place_tags, category=category)
         tree_elements.append(InputGitTreeElement(
             path=file_path,
             mode="100644",

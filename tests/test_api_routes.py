@@ -132,6 +132,53 @@ def test_commit_valid(client, mocker):
     assert "pull/1" in resp.json()["pr_url"]
 
 
+def test_check_duplicates_endpoint(client, mocker):
+    """POST /api/check-duplicates returns duplicate info for each place."""
+    from models import DuplicateCheckResponse, DuplicateInfo
+
+    mocker.patch(
+        "main.check_duplicates",
+        return_value=DuplicateCheckResponse(
+            places=[
+                DuplicateInfo(name="Royal Garden", status="in_vault", existing_file="Royal Garden.md"),
+                DuplicateInfo(name="New Place", status="new"),
+            ],
+            overview=DuplicateInfo(name="Test Recs", status="new"),
+        ),
+    )
+    resp = client.post("/api/check-duplicates", json={
+        "place_names": ["Royal Garden", "New Place"],
+        "overview_title": "Test Recs",
+    })
+    assert resp.status_code == 200
+    data = resp.json()
+    assert len(data["places"]) == 2
+    assert data["places"][0]["status"] == "in_vault"
+    assert data["overview"]["status"] == "new"
+
+
+def test_commit_with_category(client, mocker):
+    """POST /api/commit should accept and forward category field."""
+    from models import CommitResponse
+
+    mocker.patch(
+        "main.create_pr",
+        return_value=CommitResponse(
+            pr_url="https://github.com/user/repo/pull/2",
+            files_created=["References/Test.md"],
+            files_skipped=[],
+        ),
+    )
+    resp = client.post("/api/commit", json={
+        "source": {"type": "url", "title": "Test Recs", "account": "test"},
+        "location": "Paris",
+        "tags": ["paris"],
+        "places": [{"name": "Place A"}],
+        "category": "Hotels",
+    })
+    assert resp.status_code == 200
+
+
 def _mock_extraction_result(data: dict):
     from models import ExtractionResult
     return ExtractionResult(**data)

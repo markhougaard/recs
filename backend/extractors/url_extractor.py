@@ -35,8 +35,11 @@ def fetch_caption_sync(shortcode: str) -> tuple[str, str]:
         )
 
 
-def parse_ollama_response(text: str) -> list[dict]:
-    """Parse JSON from Ollama response, handling fences and preamble."""
+def parse_ollama_response(text: str) -> dict:
+    """Parse JSON from Ollama response, handling fences and preamble.
+
+    Returns dict with 'places' (list) and 'location' (str).
+    """
     text = text.strip()
 
     # Strip markdown fences
@@ -45,15 +48,19 @@ def parse_ollama_response(text: str) -> list[dict]:
         text = re.sub(r"\n?```$", "", text)
         text = text.strip()
 
+    def _wrap(result):
+        """Normalize parsed JSON into {places: [...], location: str}."""
+        if isinstance(result, list):
+            return {"places": result, "location": ""}
+        if isinstance(result, dict) and "places" in result:
+            return {"places": result["places"], "location": result.get("location", "")}
+        if isinstance(result, dict):
+            return {"places": [result], "location": result.get("location", "")}
+        return {"places": [], "location": ""}
+
     # Try direct parse
     try:
-        result = json.loads(text)
-        if isinstance(result, list):
-            return result
-        if isinstance(result, dict) and "places" in result:
-            return result["places"]
-        if isinstance(result, dict):
-            return [result]
+        return _wrap(json.loads(text))
     except json.JSONDecodeError:
         pass
 
@@ -61,7 +68,7 @@ def parse_ollama_response(text: str) -> list[dict]:
     match = re.search(r"\[[\s\S]*\]", text)
     if match:
         try:
-            return json.loads(match.group())
+            return _wrap(json.loads(match.group()))
         except json.JSONDecodeError:
             pass
 
@@ -69,28 +76,30 @@ def parse_ollama_response(text: str) -> list[dict]:
     match = re.search(r"\{[\s\S]*\}", text)
     if match:
         try:
-            result = json.loads(match.group())
-            if isinstance(result, dict) and "places" in result:
-                return result["places"]
-            return [result]
+            return _wrap(json.loads(match.group()))
         except json.JSONDecodeError:
             pass
 
-    return []
+    return {"places": [], "location": ""}
 
 
-async def extract_from_ollama(caption: str) -> list[dict]:
-    """Send caption to Ollama for structured extraction."""
+async def extract_from_ollama(caption: str) -> dict:
+    """Send caption to Ollama for structured extraction.
+
+    Returns dict with 'places' (list of dicts) and 'location' (str).
+    """
     prompt = (
         "You are extracting place recommendations from an Instagram post caption.\n"
-        "Return ONLY a JSON array of objects with these fields:\n"
-        '- "name": the real name of the place (not the Instagram handle)\n'
-        '- "handle": the full Instagram handle exactly as written after @ (without the @ symbol)\n'
-        '- "description": the food/drink item or brief description mentioned for this place\n'
-        '- "neighborhood": the neighborhood or area if mentioned\n'
-        '- "type": the type of place — one of: restaurant, cafe, bakery, hotel, '
+        "Return ONLY a JSON object with these fields:\n"
+        '- "location": the city or area these places are in (if mentioned)\n'
+        '- "places": an array of objects, each with:\n'
+        '  - "name": the real name of the place (not the Instagram handle)\n'
+        '  - "handle": the full Instagram handle exactly as written after @ (without the @ symbol)\n'
+        '  - "description": the food/drink item or brief description mentioned for this place\n'
+        '  - "neighborhood": the neighborhood or area if mentioned\n'
+        '  - "type": the type of place — one of: restaurant, cafe, bakery, hotel, '
         "attraction, museum, park, city, town, lake, beach, hiking, shop, bar, wine bar\n\n"
-        "If no places are found, return an empty array [].\n\n"
+        'If no places are found, return {"location": "", "places": []}.\n\n'
         f"Caption: {caption}"
     )
 
@@ -117,10 +126,11 @@ async def extract_from_url(url: str) -> ExtractionResult:
     if not caption:
         raise RuntimeError("Post has no caption")
 
-    raw_places = await extract_from_ollama(caption)
+    ollama_result = await extract_from_ollama(caption)
+    location = ollama_result.get("location", "")
 
     places = []
-    for p in raw_places:
+    for p in ollama_result.get("places", []):
         places.append(Place(
             name=p.get("name", ""),
             handle=p.get("handle", ""),
@@ -129,14 +139,21 @@ async def extract_from_url(url: str) -> ExtractionResult:
             type=p.get("type", "restaurant"),
         ))
 
+    if location:
+        title = f"{owner} {location} Recommendations"
+        tags = [location.lower(), "restaurants"]
+    else:
+        title = f"{owner} Recommendations"
+        tags = ["restaurants"]
+
     return ExtractionResult(
         source=Source(
             type="url",
             url=url,
             account=owner,
-            title=f"{owner} recommendations",
+            title=title,
         ),
-        location="",
-        tags=[],
+        location=location,
+        tags=tags,
         places=places,
     )

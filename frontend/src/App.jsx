@@ -10,10 +10,28 @@ export default function App() {
   const [prUrl, setPrUrl] = useState('')
   const [filesCreated, setFilesCreated] = useState([])
   const [filesSkipped, setFilesSkipped] = useState([])
+  const [duplicateInfo, setDuplicateInfo] = useState(null)
 
   function handleExtracted(data) {
     setExtraction(data)
+    setDuplicateInfo(null)
     setState('preview')
+
+    // Check duplicates in background
+    const placeNames = data.places.map(p => p.name).filter(Boolean)
+    if (placeNames.length > 0) {
+      fetch('/api/check-duplicates', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          place_names: placeNames,
+          overview_title: data.source.title,
+        }),
+      })
+        .then(r => r.ok ? r.json() : null)
+        .then(info => { if (info) setDuplicateInfo(info) })
+        .catch(() => {})
+    }
   }
 
   function handleCommitted(result) {
@@ -29,6 +47,7 @@ export default function App() {
     setPrUrl('')
     setFilesCreated([])
     setFilesSkipped([])
+    setDuplicateInfo(null)
   }
 
   return (
@@ -47,6 +66,7 @@ export default function App() {
             onChange={setExtraction}
             onCommitted={handleCommitted}
             onBack={() => setState('input')}
+            duplicateInfo={duplicateInfo}
           />
         )}
         {state === 'result' && (

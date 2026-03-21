@@ -3,7 +3,34 @@ import { useState } from 'react'
 const inputStyle = 'w-full bg-neutral-800 border border-neutral-700 rounded px-3 py-2 text-stone-200 placeholder:text-stone-500 focus:outline-none focus:border-amber-700 min-h-[44px]'
 const btnBase = 'py-3 px-4 rounded font-medium text-base transition-colors min-h-[44px]'
 
-export default function PreviewPanel({ data, onChange, onCommitted, onBack }) {
+const CATEGORIES = [
+  'Restaurants', 'Hotels', 'Cafes', 'Shops', 'Bakeries',
+  'Attractions', 'Brands', 'Wines', 'Watches', 'Bikes', 'Cities',
+]
+
+function DuplicateBadge({ status, existingFile }) {
+  if (!status) return null
+  if (status === 'new') {
+    return <span className="text-xs px-2 py-0.5 rounded bg-green-900/50 text-green-400 border border-green-800">new</span>
+  }
+  if (status === 'in_vault') {
+    return (
+      <span className="text-xs px-2 py-0.5 rounded bg-amber-900/50 text-amber-400 border border-amber-800" title={existingFile}>
+        in vault
+      </span>
+    )
+  }
+  if (status === 'similar') {
+    return (
+      <span className="text-xs px-2 py-0.5 rounded bg-yellow-900/50 text-yellow-400 border border-yellow-800" title={`Similar to: ${existingFile}`}>
+        similar
+      </span>
+    )
+  }
+  return null
+}
+
+export default function PreviewPanel({ data, onChange, onCommitted, onBack, duplicateInfo }) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
@@ -51,19 +78,32 @@ export default function PreviewPanel({ data, onChange, onCommitted, onBack }) {
     }
   }
 
+  function getDuplicateStatus(placeName) {
+    if (!duplicateInfo?.places) return null
+    return duplicateInfo.places.find(p => p.name === placeName)
+  }
+
   const newPlaces = data.places.filter(p => p.name)
+  const overviewDup = duplicateInfo?.overview
 
   return (
     <div className="space-y-4">
       {/* Source info */}
       <div className="bg-neutral-800/50 border border-neutral-700 rounded p-4 space-y-3">
         <h2 className="text-sm text-stone-500 uppercase tracking-wider">Source</h2>
-        <input
-          value={data.source.title}
-          onChange={e => updateSource('title', e.target.value)}
-          placeholder="Title"
-          className={inputStyle}
-        />
+        <div className="space-y-1">
+          <input
+            value={data.source.title}
+            onChange={e => updateSource('title', e.target.value)}
+            placeholder="Title"
+            className={inputStyle}
+          />
+          {overviewDup && overviewDup.status !== 'new' && (
+            <p className="text-xs text-amber-400">
+              Title matches existing file: {overviewDup.existing_file}
+            </p>
+          )}
+        </div>
         <div className="grid grid-cols-2 gap-3">
           <input
             value={data.source.account}
@@ -84,6 +124,15 @@ export default function PreviewPanel({ data, onChange, onCommitted, onBack }) {
           placeholder="Tags (comma separated)"
           className={inputStyle}
         />
+        <select
+          value={data.category || 'Restaurants'}
+          onChange={e => updateField('category', e.target.value)}
+          className={inputStyle}
+        >
+          {CATEGORIES.map(cat => (
+            <option key={cat} value={cat}>{cat}</option>
+          ))}
+        </select>
       </div>
 
       {/* Places */}
@@ -92,47 +141,58 @@ export default function PreviewPanel({ data, onChange, onCommitted, onBack }) {
           Places ({data.places.length})
         </h2>
 
-        {data.places.map((place, i) => (
-          <div
-            key={i}
-            className="bg-neutral-800/50 border border-neutral-700 rounded p-3 space-y-2"
-          >
-            <div className="flex gap-2 items-start">
-              <div className="flex-1 space-y-2">
-                <input
-                  value={place.name}
-                  onChange={e => updatePlace(i, 'name', e.target.value)}
-                  placeholder="Place name"
-                  className={inputStyle}
-                />
-                <div className="flex gap-2">
-                  <div className="relative flex-1">
-                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-500">@</span>
+        {data.places.map((place, i) => {
+          const dupStatus = getDuplicateStatus(place.name)
+          return (
+            <div
+              key={i}
+              className="bg-neutral-800/50 border border-neutral-700 rounded p-3 space-y-2"
+            >
+              <div className="flex gap-2 items-start">
+                <div className="flex-1 space-y-2">
+                  <div className="flex items-center gap-2">
                     <input
-                      value={place.handle}
-                      onChange={e => updatePlace(i, 'handle', e.target.value)}
-                      placeholder="handle"
-                      className={`${inputStyle} pl-7`}
+                      value={place.name}
+                      onChange={e => updatePlace(i, 'name', e.target.value)}
+                      placeholder="Place name"
+                      className={`${inputStyle} flex-1`}
                     />
+                    <DuplicateBadge status={dupStatus?.status} existingFile={dupStatus?.existing_file} />
                   </div>
+                  {dupStatus?.status === 'similar' && (
+                    <p className="text-xs text-yellow-400 -mt-1">
+                      Similar to: {dupStatus.existing_file}
+                    </p>
+                  )}
+                  <div className="flex gap-2">
+                    <div className="relative flex-1">
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-500">@</span>
+                      <input
+                        value={place.handle}
+                        onChange={e => updatePlace(i, 'handle', e.target.value)}
+                        placeholder="handle"
+                        className={`${inputStyle} pl-7`}
+                      />
+                    </div>
+                  </div>
+                  <input
+                    value={place.description}
+                    onChange={e => updatePlace(i, 'description', e.target.value)}
+                    placeholder="Description"
+                    className={inputStyle}
+                  />
                 </div>
-                <input
-                  value={place.description}
-                  onChange={e => updatePlace(i, 'description', e.target.value)}
-                  placeholder="Description"
-                  className={inputStyle}
-                />
+                <button
+                  onClick={() => removePlace(i)}
+                  className="text-stone-600 hover:text-red-400 text-xl px-1 min-h-[44px] min-w-[44px] flex items-center justify-center transition-colors"
+                  title="Remove"
+                >
+                  x
+                </button>
               </div>
-              <button
-                onClick={() => removePlace(i)}
-                className="text-stone-600 hover:text-red-400 text-xl px-1 min-h-[44px] min-w-[44px] flex items-center justify-center transition-colors"
-                title="Remove"
-              >
-                x
-              </button>
             </div>
-          </div>
-        ))}
+          )
+        })}
 
         <button
           onClick={addPlace}
@@ -143,9 +203,21 @@ export default function PreviewPanel({ data, onChange, onCommitted, onBack }) {
       </div>
 
       {/* Summary */}
-      <p className="text-sm text-stone-500 text-center">
-        Will create 1 overview + {newPlaces.length} place note{newPlaces.length !== 1 ? 's' : ''}
-      </p>
+      <div className="text-sm text-stone-500 text-center space-y-1">
+        <p>
+          Will create 1 overview + {newPlaces.length} place note{newPlaces.length !== 1 ? 's' : ''}
+          {' '}({data.category || 'Restaurants'})
+        </p>
+        {duplicateInfo?.places && (() => {
+          const counts = { new: 0, in_vault: 0, similar: 0 }
+          duplicateInfo.places.forEach(p => { if (counts[p.status] !== undefined) counts[p.status]++ })
+          const parts = []
+          if (counts.new) parts.push(`${counts.new} new`)
+          if (counts.in_vault) parts.push(`${counts.in_vault} in vault`)
+          if (counts.similar) parts.push(`${counts.similar} similar`)
+          return parts.length > 0 ? <p>{parts.join(', ')}</p> : null
+        })()}
+      </div>
 
       {error && <p className="text-red-400 text-sm">{error}</p>}
 

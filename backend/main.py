@@ -10,7 +10,8 @@ from config import settings
 from extractors.image_extractor import extract_from_images
 from extractors.url_extractor import extract_from_url, extract_shortcode
 from github_commit import create_pr
-from models import CommitRequest
+from models import CommitRequest, DuplicateCheckRequest
+from vault_check import check_duplicates
 
 app = FastAPI(title="Vault Recs")
 
@@ -97,6 +98,17 @@ async def api_extract_images(
         return result.model_dump()
     except Exception as e:
         raise HTTPException(status_code=502, detail=str(e))
+
+
+@app.post("/api/check-duplicates")
+async def api_check_duplicates(request: DuplicateCheckRequest):
+    try:
+        result = await asyncio.to_thread(
+            check_duplicates, request.place_names, request.overview_title
+        )
+        return result.model_dump()
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
 
 
 @app.post("/api/commit")

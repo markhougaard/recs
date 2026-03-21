@@ -179,3 +179,34 @@ def test_markdown_gen_handles_accented_characters(mock_date):
     place = Place(name="Café Résumé", handle="cafe_resume")
     md = generate_place_markdown(place, ["paris"])
     assert 'title: "Café Résumé"' in md
+
+
+@patch("markdown_gen.date")
+def test_place_markdown_default_category(mock_date):
+    """Default category should be Restaurants."""
+    mock_date.today.return_value = date(2026, 3, 14)
+    mock_date.side_effect = lambda *args, **kwargs: date(*args, **kwargs)
+    place = Place(name="Test")
+    md = generate_place_markdown(place, ["restaurants"])
+    assert "  - Restaurants" in md
+
+
+@patch("markdown_gen.date")
+def test_place_markdown_custom_category(mock_date):
+    """Passing a custom category should override the default."""
+    mock_date.today.return_value = date(2026, 3, 14)
+    mock_date.side_effect = lambda *args, **kwargs: date(*args, **kwargs)
+    place = Place(name="Test Hotel")
+    md = generate_place_markdown(place, ["hotels"], category="Hotels")
+    assert "  - Hotels" in md
+    assert "Personal" not in md
+
+
+@patch("markdown_gen.date")
+def test_overview_markdown_custom_category(mock_date):
+    """Overview should use the passed category."""
+    mock_date.today.return_value = date(2026, 3, 14)
+    mock_date.side_effect = lambda *args, **kwargs: date(*args, **kwargs)
+    data = _make_extraction()
+    md = generate_overview_markdown(data, category="Cafes")
+    assert "  - Cafes" in md
